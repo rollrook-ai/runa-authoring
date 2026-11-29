@@ -1,0 +1,21 @@
+# Debugging a run, and iterating until a cookbook meets its goal.
+
+rule "Use the agent's own answers, asked of a copy of it where the run stands, as the evidence of what it had, not your reading of its context."
+rule "Never undo what the user did in the debugger; read where the run stands again before every command."
+
+task debug(goal)
+  do "Follow @runa-debugging. Find the run: the one the user debugs in RollRook (cookbook_debug_status), or a new one started under the debugger. Question: {goal}"
+  do "Walk it to where it went wrong with breakpoints and steps, reading every answer and its reason on the way."
+  if ask "Did the run take the wrong path (control flow), rather than reach the right step without what it needed (data flow)?"
+    do "Name the line, the answer and the reason that took it there, and what in the program allowed it: an ask too vague, a missing branch, a do that does two things, a sh that checks the wrong thing."
+  else
+    do "Stop before the step that went wrong and ask a copy of the agent what it knows there, where each thing came from, what it lacks and what it does not need (cookbook_ask_agent)."
+  do "Change the program to fix it, with cookbook_edit or in its files, checked with @runa-cc, and say what you changed and why."
+
+task iterate(goal)
+  let rounds = ask text "How many rounds at most, as the user said, or 5?"
+  while ask "Has the latest run not yet met the goal, with rounds left of {rounds}? Goal: {goal}" max 20
+    do "Start a fresh run under the debugger (cookbook_debug_start) and work it to its end or to where it goes wrong, as @runa-debugging says."
+    run debug(goal)
+    do "Say in a line or two what went wrong in this round and what you changed."
+  do "Sum up: the runs, what each found, the changes made, and what is left. Never change the goal to meet it."

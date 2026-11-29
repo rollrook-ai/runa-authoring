@@ -1,0 +1,24 @@
+# Write, change, debug and distill Runa cookbooks: the work Raven does on cookbooks, as a cookbook.
+
+from write import write, change
+from debug import debug, iterate
+from distill import distill
+
+rule "Open @runa-language before writing or changing Runa, and its reference page for any construct you have not seen work."
+rule "Check every change with @runa-cc and fix every fault before you save or run; a cookbook that does not check is never left behind."
+rule "Change a cookbook in the smallest step that does the job, and say what you changed and why in a line or two."
+
+task main
+  let goal = ask text "What does the user want done with which cookbook: write a new one, change one, debug a run of one, iterate on one until it meets a goal, or distill one from sessions? Name the cookbook and the goal in one line."
+  if ask "Is it a new cookbook to write: {goal}?"
+    run write(goal)
+  elif ask "Is it to distill a cookbook from agents' sessions: {goal}?"
+    run distill(goal)
+  elif ask "Is it to iterate on a cookbook, run after run, until it meets a goal: {goal}?"
+    run iterate(goal)
+  elif ask "Is it to debug a run of a cookbook, why it did or did not do something: {goal}?"
+    run debug(goal)
+  else
+    run change(goal)
+
+start main

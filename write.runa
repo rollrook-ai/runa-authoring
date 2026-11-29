@@ -1,0 +1,25 @@
+# Writing a cookbook, and changing one.
+
+task write(goal)
+  do "Read what exists first: the cookbooks already on the same problem, which you improve rather than duplicate, and the skills you may use."
+  let name = ask text "What is the cookbook's name, the problem in a few words, lowercase with dashes?"
+  do "Start it with @cookbooks-cli (npx cookbooks init {name}), or in RollRook as a new cookbook, and write cookbook.toml: its name, version 0.1.0 and a one-line description of when an agent should follow it."
+  do "Write main.runa: the rules that hold throughout, then the tasks in the order the work goes, one action per do step, sh for what a command can settle, ask for what needs judgement, and the checks that say the work is done. Goal: {goal}"
+  if ask "Is the program longer than about eighty lines, or does it have parts that stand on their own (preparing, a loop, a report)?"
+    do "Split it into modules along those parts, each with the rules that hold only for its tasks, imported from main.runa."
+  run skills_of()
+  run check_until_clean()
+
+task change(goal)
+  do "Read the cookbook as it is: its outline with @runa-cc (runa-cc outline), then the modules the change touches. Change wanted: {goal}"
+  do "Make the change, the smallest that does it, keeping the rest as it is."
+  run skills_of()
+  run check_until_clean()
+
+task skills_of
+  do "List every skill a step names with @, and make cookbook.toml's [skills] hold each, pinned as @cookbooks-cli says; name any skill that does not exist rather than inventing one."
+
+task check_until_clean
+  while ask "Does runa-cc check report any fault or warning for the cookbook now?" max 10
+    do "Fix every fault and warning runa-cc reported, then check again."
+  do "Save it, and report the cookbook, its modules, its skills and what changed."
