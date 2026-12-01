@@ -1,6 +1,6 @@
 ---
 name: runa-language
-description: The Runa language that cookbooks are written in, a subset of Python's syntax with Runa's meaning: its steps, values and types, scoping, failures, defers, jobs, handlers, skills, modules and imports, with the full reference beside it. Use before writing or changing any .runa file, and whenever runa-cc refuses one and the fault's meaning is not obvious.
+description: "The Runa language that cookbooks are written in, a subset of Python's syntax with Runa's meaning: its steps, values and types, scoping, failures, defers, jobs, handlers, skills, modules and imports, with the full reference beside it. Use before writing or changing any .runa file, and whenever runa-cc refuses one and the fault's meaning is not obvious."
 ---
 
 # Runa
