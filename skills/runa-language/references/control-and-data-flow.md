@@ -6,11 +6,13 @@ A program's **control flow** is the path it takes through its branches and loops
 
 Here is an example whose two branches tell the agent different things, so a run that answers yes and a run that answers no end with different context.
 
-```runa
-task release
-  let version = ask text "Which version is this?"
-  if ask "Do the tests pass?"
-    do "Tag version {version}."
-  else
-    do "Fix the tests before {version} ships."
+```python
+from runa import Ask, AskText, Do
+
+def release():
+    version = AskText("Which version is this?")
+    if Ask("Do the tests pass?"):
+        Do(f"Tag version {version}.")
+    else:
+        Do(f"Fix the tests before {version} ships.")
 ```

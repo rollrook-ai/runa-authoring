@@ -6,15 +6,17 @@ A stopped run **shows where it is and what it knows**: `print` shows one variabl
 
 Here is an example that looks at a release stopped inside its build, running under the debugger as the agent `ship`.
 
-```runa
-task release
-  let version = ask text "Which version is this?"
-  run build(version)
+```python
+from runa import AskText, Do, Start
 
-task build(version)
-  do "Build version {version}."
+def release():
+    version = AskText("Which version is this?")
+    build(version)
 
-start release
+def build(version: str) -> None:
+    Do(f"Build version {version}.")
+
+Start(release)
 ```
 
 ```bash

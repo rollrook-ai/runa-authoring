@@ -4,25 +4,27 @@ Once a run has stopped, `step`, `next` and `finish` **move it on a little at a t
 
 <div class="rl-scene" data-scene="gdb-stepping"></div>
 
-Here is an example that stops this release, running under the debugger as the agent `ship`, at its `run build`, steps into the build and back out, then runs the tests in one go.
+Here is an example that stops this release, running under the debugger as the agent `ship`, at its call of `build`, steps into the build and back out, then runs the tests in one go.
 
-```runa
-task release
-  run build
-  run test
-  do "Tag the release."
+```python
+from runa import Do, Start
 
-task build
-  do "Build the app."
+def release():
+    build()
+    test()
+    Do("Tag the release.")
 
-task test
-  do "Run the tests."
+def build():
+    Do("Build the app.")
 
-start release
+def test():
+    Do("Run the tests.")
+
+Start(release)
 ```
 
 ```bash
-runa-gdb break ship 2
+runa-gdb break ship 4
 runa-gdb continue ship
 runa-gdb step ship
 runa-gdb finish ship

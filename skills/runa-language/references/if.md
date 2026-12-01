@@ -6,12 +6,14 @@
 
 Here is an example that makes the agent open a pull request only once the tests pass.
 
-```runa
-task ship
-  if ask "Do all the tests pass?"
-    do "Open a pull request."
-  elif ask "Are the failures flaky?"
-    do "Re-run the failing tests."
-  else
-    do "Fix the failing tests."
+```python
+from runa import Ask, Do
+
+def ship():
+    if Ask("Do all the tests pass?"):
+        Do("Open a pull request.")
+    elif Ask("Are the failures flaky?"):
+        Do("Re-run the failing tests.")
+    else:
+        Do("Fix the failing tests.")
 ```

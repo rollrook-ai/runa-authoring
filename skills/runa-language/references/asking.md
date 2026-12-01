@@ -4,16 +4,18 @@ A stopped run shows what its **program** knows. To learn what its **agent** know
 
 Here is an example: a reply that came out vague. Stop the run before it is typed, and ask.
 
-```runa
-task reply(contact)
-  do "Read the latest messages from {contact}."
-  let gist = ask text "In a sentence, what does {contact} want?"
-  do "Type a short reply to {contact}."
+```python
+from runa import AskText, Do, Start
 
-start reply
+def reply(contact: str):
+    Do(f"Read the latest messages from {contact}.")
+    gist = AskText(f"In a sentence, what does {contact} want?")
+    Do(f"Type a short reply to {contact}.")
+
+Start(reply)
 ```
 
-With a breakpoint on the last line, ask what the agent knows about the person it is answering, and what it would need to do the step well. If it answers that it never learned the deadline the messages mentioned, the program dropped it: carry it into the step with a `let` and `{deadline}` in its text, or ask for it.
+With a breakpoint on the last line, ask what the agent knows about the person it is answering, and what it would need to do the step well. If it answers that it never learned the deadline the messages mentioned, the program dropped it: carry it into the step with a variable and `{deadline}` in its f-string, or ask for it.
 
 ## Two ways to ask
 

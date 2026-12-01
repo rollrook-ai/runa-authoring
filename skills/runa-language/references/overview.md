@@ -1,6 +1,6 @@
 # Runa
 
-Runa is a **programming language runtime for agent workflows**. A program in it is the procedure an agent follows, the rules it keeps and what it does when something happens, written with its branches and loops in plain sight. Runa was called RookLang before.
+Runa is a **programming language runtime for agent workflows**. A program in it is the procedure an agent follows, the rules it keeps and what it does when something happens, written with its branches and loops in plain sight. Runa was called RookLang before. A program is written in Python's syntax, each module valid Python 3.12, but it is never run by Python.
 
 The program is run by `runa-rt`, not by the agent. `runa-rt` carries it out line by line: it hands the agent each step to do, stops at each condition for the agent to judge it and say why, and keeps a trace of every step and judgement.
 
@@ -8,7 +8,7 @@ The program is run by `runa-rt`, not by the agent. `runa-rt` carries it out line
 
 ## Why a language
 
-Told in prose, an agent has to hold the whole procedure in its head. On a long job it skips a step, goes round on one, or forgets to clean up, and afterwards nobody can tell why. Written in Runa, the procedure is a program: `runa-rt` keeps the order, and the agent only does the steps and the judging.
+Told in prose, an agent has to hold the whole procedure in its head. On a long job it skips a step, goes round on one, or forgets to clean up, and afterwards nobody can tell why. Written in Runa, the procedure is a program: `runa-rt` keeps the order, and the agent only does the steps and the judging. Each example below takes its names from `runa` (`from runa import Ask, Do`), as every module does.
 
 <div class="rl-scene" data-scene="why"></div>
 
@@ -16,42 +16,42 @@ Told in prose, an agent has to hold the whole procedure in its head. On a long j
 
 <div data-habit="if / else" data-say="If the tests pass, tag the release. Otherwise, fix them." data-run='[[1, "ask", "Do the tests pass? no: 2 tests fail in auth"], [3, "branch", "else"], [4, "do", "Fix the failing tests."], [4, "done", "release ends"]]'></div>
 
-```runa
-task release
-  if ask "Do the tests pass?"
-    do "Tag the release."
-  else
-    do "Fix the failing tests."
+```python
+def release():
+    if Ask("Do the tests pass?"):
+        Do("Tag the release.")
+    else:
+        Do("Fix the failing tests.")
 ```
 
 <div data-habit="for / while" data-say="Keep fixing tests until nothing fails." data-run='[[1, "ask", "Does a test still fail? yes: auth.spec"], [2, "do", "Fix the next failing test."], [1, "round", "round 2"], [1, "ask", "Does a test still fail? yes: cart.spec"], [2, "do", "Fix the next failing test."], [1, "ask", "Does a test still fail? no: all 212 pass"], [1, "done", "fix ends"]]'></div>
 
-```runa
-task fix
-  while ask "Does a test still fail?"
-    do "Fix the next failing test."
+```python
+def fix():
+    while Ask("Does a test still fail?"):
+        Do("Fix the next failing test.")
 ```
 
 <div data-habit="async" data-say="Have a subagent run the tests while you write the notes." data-run='[[1, "job", "tests started in a subagent"], [2, "do", "Write the release notes."], [3, "wait", "waiting for tests"], [3, "job", "tests done: 212 passed"], [4, "do", "Post 212 passed."]]'></div>
 
-```runa
-task ship
-  let tests = async run tests()
-  do "Write the release notes."
-  wait tests
-  do "Post {tests.result}."
+```python
+def ship():
+    tests_job = Async(tests)
+    Do("Write the release notes.")
+    Wait(tests_job)
+    Do(f"Post {tests_job.result}.")
 
-task tests
-  return ask text "How did the tests go?"
+def tests() -> str:
+    return AskText("How did the tests go?")
 ```
 
 <div data-habit="defer" data-say="Cut a branch and build it, and delete the branch at the end, even if it fails." data-run='[[1, "defer", "kept for the end"], [2, "do", "Cut tmp-release and build it."], [3, "fail", "release fails: the build broke"], [1, "defer", "Delete tmp-release."]]'></div>
 
-```runa
-task release
-  defer do "Delete tmp-release."
-  do "Cut tmp-release and build it."
-  fail "the build broke"
+```python
+def release():
+    Defer(Do, "Delete tmp-release.")
+    Do("Cut tmp-release and build it.")
+    Fail("the build broke")
 ```
 
 </div>
