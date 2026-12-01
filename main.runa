@@ -1,24 +1,30 @@
 # Write, change, debug and distill Runa cookbooks: the work Raven does on cookbooks, as a cookbook.
 
+from runa import Ask, AskText, Rule, Skill, Start
 from write import write, change
 from debug import debug, iterate
 from distill import distill
 
-rule "Open @runa-language before writing or changing Runa, and its reference page for any construct you have not seen work."
-rule "Check every change with @runa-cc and fix every fault before you save or run; a cookbook that does not check is never left behind."
-rule "Change a cookbook in the smallest step that does the job, and say what you changed and why in a line or two."
+language = Skill("./skills/runa-language")
+compiler = Skill("./skills/runa-cc")
 
-task main
-  let goal = ask text "What does the user want done with which cookbook: write a new one, change one, debug a run of one, iterate on one until it meets a goal, or distill one from sessions? Name the cookbook and the goal in one line."
-  if ask "Is it a new cookbook to write: {goal}?"
-    run write(goal)
-  elif ask "Is it to distill a cookbook from agents' sessions: {goal}?"
-    run distill(goal)
-  elif ask "Is it to iterate on a cookbook, run after run, until it meets a goal: {goal}?"
-    run iterate(goal)
-  elif ask "Is it to debug a run of a cookbook, why it did or did not do something: {goal}?"
-    run debug(goal)
-  else
-    run change(goal)
+Rule(f"Open {language} before writing or changing Runa, and its reference page for any construct you have not seen work.")
+Rule(f"Check every change with {compiler} and fix every fault before you save or run; a cookbook that does not check is never left behind.")
+Rule("Change a cookbook in the smallest step that does the job, and say what you changed and why in a line or two.")
 
-start main
+
+def main() -> None:
+    goal = AskText("What does the user want done with which cookbook: write a new one, change one, debug a run of one, iterate on one until it meets a goal, or distill one from sessions? Name the cookbook and the goal in one line.")
+    if Ask(f"Is it a new cookbook to write: {goal}?"):
+        write(goal)
+    elif Ask(f"Is it to distill a cookbook from agents' sessions: {goal}?"):
+        distill(goal)
+    elif Ask(f"Is it to iterate on a cookbook, run after run, until it meets a goal: {goal}?"):
+        iterate(goal)
+    elif Ask(f"Is it to debug a run of a cookbook, why it did or did not do something: {goal}?"):
+        debug(goal)
+    else:
+        change(goal)
+
+
+Start(main)

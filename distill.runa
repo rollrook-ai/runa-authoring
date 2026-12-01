@@ -1,8 +1,13 @@
 # Distilling a cookbook from how agents actually solved a kind of problem.
 
-task distill(goal)
-  do "Find the sessions: the agents the user named, or those whose transcripts show this kind of problem, and read each transcript. Problem: {goal}"
-  do "Note for each what it was asked, the steps that worked, the mistakes it had to undo, and the checks that told it it was done; and the skills it used."
-  do "Look for a cookbook already on this problem; improve it rather than adding a second."
-  do "Write the cookbook as a Runa program from those notes: the steps in order, the checks as sh or ask, the traps the sessions fell into as rules or steps, every skill a step names in [skills]."
-  do "Check it with @runa-cc until it is clean, save it, and report it with the sessions it came from."
+from runa import Do, Skill
+
+compiler = Skill("./skills/runa-cc")
+
+
+def distill(goal: str) -> None:
+    Do(f"Find the sessions: the agents the user named, or those whose transcripts show this kind of problem, and read each transcript. Problem: {goal}")
+    Do("Note for each what it was asked, the steps that worked, the mistakes it had to undo, and the checks that told it it was done; and the skills it used.")
+    Do("Look for a cookbook already on this problem; improve it rather than adding a second.")
+    Do("Write the cookbook as a Runa program from those notes: the steps in order, the checks as Sh or Ask, the traps the sessions fell into as rules or steps, every skill a step uses declared as name = Skill(\"./path\") in its module and named in the step's f-string as {name}.")
+    Do(f"Check it with {compiler} until it is clean, save it, and report it with the sessions it came from.")

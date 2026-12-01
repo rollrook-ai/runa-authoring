@@ -4,8 +4,3 @@ version = "0.1.0"
 description = "Write, change, debug and distill Runa cookbooks."
 entry = "main.runa"
 
-[skills]
-runa-language = { path = "skills/runa-language" }
-runa-cc = { path = "skills/runa-cc" }
-runa-debugging = { path = "skills/runa-debugging" }
-cookbooks-cli = { path = "skills/cookbooks-cli" }
