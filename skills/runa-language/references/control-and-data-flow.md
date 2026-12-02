@@ -6,8 +6,9 @@ A program's **control flow** is the path it takes through its branches and loops
 
 Here is an example whose two branches tell the agent different things, so a run that answers yes and a run that answers no end with different context.
 
-```python
+```runa
 from runa import Ask, AskText, Do
+
 
 def release():
     version = AskText("Which version is this?")

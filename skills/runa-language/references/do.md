@@ -6,8 +6,9 @@
 
 Here is an example that makes the agent build the project, and only then run its tests.
 
-```python
+```runa
 from runa import Do
+
 
 def build():
     Do("Build the project with make.")

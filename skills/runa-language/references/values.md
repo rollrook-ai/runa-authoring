@@ -1,18 +1,20 @@
 # Values
 
-Every value has **a type**: one of Python's, `str`, `int`, `float`, `bool`, `None`, `list`, `dict` and `tuple`, or one of Runa's, a command's `ShResult`, a `Job`, a `Window`, a `Skill` and a `Failure`. Annotations are optional, and runa-cc checks them and infers the rest.
+Every value has **one of Python's types**, `str`, `int`, `float`, `bool`, `None`, `list`, `dict` or `tuple`, or one of the few Runa adds for what comes from outside the program: a command's `ShResult`, a `Job`, a `Window`, a `Skill` and a `Failure`. Truth and operators are Python's ([types](/runa/typing), [built-ins](/runa/builtins)).
 
 <div class="rl-scene" data-scene="values"></div>
 
 Here is an example that makes the agent gather four kinds of value before it reviews a branch.
 
-```python
+```runa
 from runa import Ask, AskList, Do, Sh
+
 
 def review():
     branch = "fix-login"
-    files: list[str] = AskList(f"Which files does {branch} change?")
-    ready: bool = Ask(f"Is {branch} ready to merge?")
+    files = AskList(f"Which files does {branch} change?")
+    ready = Ask(f"Is {branch} ready to merge?")
     tests = Sh("make test")
-    Do(f"Review {branch}, {len(files)} files, {'ready' if ready else 'not ready'}. The tests printed: {tests.out}")
+    if ready:
+        Do(f"Review {branch}: {', '.join(files)}. The tests printed: {tests.out}")
 ```

@@ -13,4 +13,6 @@ runa-gdb continue ship
 runa-gdb inspect ship
 ```
 
-When the start task takes parameters, give each its value at launch: `runa-gdb start release --arg version=2.4 ...`.
+When the task `Start` names takes parameters, give each its value at launch: `runa-gdb start release --arg version=2.4 ...`.
+
+The session's first prompt, the last argument of `runa-gdb start`, is also the run's prompt, which the program reads as `prompt`. `--prompt TEXT`, or `--prompt-file FILE` for a long one, gives the run another. While the run is stopped at entry, `runa-gdb prompt ship` shows the prompt and where it came from, and `runa-gdb prompt ship TEXT` changes it; once the run has begun, its prompt is fixed.

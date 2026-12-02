@@ -2,7 +2,7 @@
 
 `Sleep` pauses a task for a time; `After` and `Every` run a task later, once or again and again; `Cancel` stops a timer. All four come from `runa` and need a runa-cc that writes runa-bin 6 and a runa-rt that runs it. A program that uses none of them is still written as runa-bin 5.
 
-```python
+```runa
 from runa import After, Ask, Cancel, Do, Every, Sh, Sleep, Start, Timer
 
 def watch(pr: int):
@@ -45,7 +45,7 @@ Start(watch)
 
 - **`Sleep` for "give it time"**: a deploy to settle, CI to start, a rate limit to clear. Prefer a `while` that checks with `Sh` and sleeps between rounds to one long sleep that guesses:
 
-  ```python
+  ```runa
   while MaxRounds(20) and not Sh("gh run view --exit-status"):
       Sleep(60)
   ```

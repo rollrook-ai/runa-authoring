@@ -2,7 +2,7 @@
 
 `rollrook` is Runa's second built-in module, beside `runa`: what RollRook, on the Mac of the run, does for a program without the agent. It tells the user something, asks the user, and reads their mail and calendars, read-only. Its calls need a runa-cc that writes runa-bin 6 and a runa-rt that runs it, as timers do; a program that uses neither is still written as runa-bin 5. Import its names as you import `runa`'s:
 
-```python
+```runa
 from rollrook import AskUser, ListEvents, ListMail, Notify, ReadMail
 import rollrook            # then rollrook.Notify(…)
 ```
@@ -25,7 +25,7 @@ Records are plain `dict[str, str]`; a missing key raises `KeyError`, so use `.ge
 
 Times are ISO 8601 in the Mac's time zone (`2026-12-02T09:30:00+08:00`); an all-day event's `start` and `end` are its first and last days (`2026-12-02`).
 
-```python
+```runa
 from runa import Do, Failure, Start
 from rollrook import AskUser, ListMail, Notify, ReadMail
 

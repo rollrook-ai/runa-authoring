@@ -12,8 +12,8 @@ Four principles.
 
 1. **Every Runa module is valid Python 3.12 syntax**, so editors, highlighters, `black`/`ruff format` and Python language servers work on `.runa` files opened as Python. Where Runa needs something Python lacks (a loop limit, a handler's condition, a defer), it is a call or a decorator of a built-in. runa-cc keeps its own parser and never runs CPython.
 2. **Runa is a subset of Python, with Runa's meaning where they differ.** What is outside the subset is refused by name, with what to write instead ([Not supported](#not-supported)). Where Python reading and Runa meaning differ, the draft says so under **Python reads it as**.
-3. **PascalCase names are Runa's, imported from `runa`; lowercase names are Python's built-ins or the cookbook's own.** A PascalCase call is either the agent's turn (`Do`, `Ask`…), the runtime's work outside the program (`Sh`, windows), or a declaration the compiler reads (`Rule`, `Skill`, `Start`, `Defer`…). Everything lowercase is plain computation that runa-rt evaluates at once.
-4. **Only the agent is non-deterministic.** Everything that is not an agent turn, a command or a window query evaluates deterministically in runa-rt, so a run replays and forks exactly as it does today. That is why `random`, `time`, `datetime`, file I/O and arbitrary imports stay out: use `Sh` or ask the agent.
+3. **PascalCase names are Runa's, imported from `runa` or, for RollRook's, from `rollrook`; lowercase names are Python's built-ins or the cookbook's own.** A PascalCase call is either the agent's turn (`Do`, `Ask`…), the runtime's work outside the program (`Sh`, windows, RollRook's calls), or a declaration the compiler reads (`Rule`, `Skill`, `Start`, `Defer`…). Everything lowercase is plain computation that runa-rt evaluates at once.
+4. **Only the agent is non-deterministic.** Everything that is not an agent turn, a command, a window query or a call to RollRook evaluates deterministically in runa-rt, so a run replays and forks exactly as it does today. That is why `random`, `time`, `datetime`, file I/O and arbitrary imports stay out: use `Sh` or ask the agent.
 
 ```python
 from runa import Ask, Do, GetWindows, Sh
@@ -21,7 +21,7 @@ import runa as R            # then R.Do(…), R.GetWindows(…)
 from typing import Literal, Optional
 ```
 
-A Runa name used without being imported is refused: `Do is not imported here; add it to "from runa import …"`. Python's built-ins (`len`, `range`…) need no import, as in Python. `from runa import *` is refused, with the names the module uses in the note. No cookbook module or dependency may be named `runa` or `typing`.
+A Runa name used without being imported is refused: `Do is not imported here; add it to "from runa import …"`. Python's built-ins (`len`, `range`…) need no import, as in Python. `from runa import *` is refused, with the names the module uses in the note. No cookbook module or dependency may be named `runa`, `rollrook` or `typing`.
 
 ## Names at a glance
 
@@ -29,11 +29,13 @@ A Runa name used without being imported is refused: `Do is not imported here; ad
 |---|---|---|
 | `runa`: agent turns | `Do`, `Ask`, `AskText`, `AskList`, `AskChoice`, `AskWindow`, `AskWindows` | **yes**, one turn each |
 | `runa`: jobs | `Async` (starts a subagent), `Wait` (yields until jobs end) | `Wait` yields; the job's own turns are its subagent's |
+| `runa`: timers | `Sleep` (yields for a time), `After`, `Every` (run a task later), `Cancel` | no; the task a timer runs takes this agent's turns |
 | `runa`: outside the program, no agent | `Sh`, `GetWindows`, `GetWindow`, `StageWindows` | no |
 | `runa`: notes and failure | `Warn`, `Fail`, `Failure` | no |
 | `runa`: declarations | `Rule`, `Skill`, `Start`, `Defer`, `MaxRounds` | no |
 | `runa`: handler decorators | `OnStart`, `OnEdit`, `OnCommand`, `OnPrompt`, `OnIdle` | no |
-| `runa`: types | `Window`, `Job`, `ShResult`, `Skill`, `Failure` | — |
+| `runa`: types | `Window`, `Job`, `ShResult`, `Timer`, `Skill`, `Failure` | — |
+| `rollrook`: RollRook on the machine of the run ([RollRook](#rollrook)) | `Notify`, `AskUser`, `ListEvents`, `ListMail`, `ReadMail` | no; `AskUser` waits on the user |
 | Python built-ins, no import | `range` `len` `str` `int` `float` `bool` `list` `dict` `tuple` `enumerate` `zip` `min` `max` `sum` `sorted` `reversed` `any` `all` `abs` `round` `print` `isinstance` | no, evaluated by runa-rt |
 | Python exceptions, no import | `ValueError` `TypeError` `KeyError` `IndexError` `ZeroDivisionError` | no |
 | `typing` | `List` `Dict` `Tuple` `Optional` `Union` `Literal` `Any` | — |
@@ -60,7 +62,7 @@ Do(f"Tag release {version} and push the tag.")
 ```
 
 - **Only f-strings interpolate.** In a plain string, braces are literal and need no escape, so shell, JSON and Python snippets in `Sh("…")` stay as written. A plain string holding `{name}` where `name` is a variable in scope gets a warning (proposed RL0907, "this text is not an f-string; {version} is not filled in").
-- **Inside an f-string's braces**, any deterministic expression is allowed (as before Python 3.12, it cannot hold the f-string's own quote character; use the other one): `{len(files)}`, `{job.result}`, `{diag.threshold}`, `{", ".join(ids)}`, plus `!r`/`!s` and the format-spec mini-language for `str`, `int` and `float` (`{ratio:.1%}`). An agent turn, a task call, `Sh` or a window query inside braces is refused (proposed RL0031, "this would be a hidden step; keep it in a variable first"). Values are shown as Python's `str()` shows them, except: `None` shows as `""`, a window as its description, a skill as its reference ([Skills](#skills)), and a job as its result.
+- **Inside an f-string's braces**, any deterministic expression is allowed (as before Python 3.12, it cannot hold the f-string's own quote character; use the other one): `{len(files)}`, `{job.result}`, `{diag.threshold}`, `{", ".join(ids)}`, plus `!r`/`!s` and the format-spec mini-language for `str`, `int` and `float` (`{ratio:.1%}`). An agent turn, a task call, `Sh`, a window query or a call to RollRook inside braces is refused (proposed RL0031, "this would be a hidden step; keep it in a variable first"). Values are shown as Python's `str()` shows them, except: `None` shows as `""`, a window as its description, a skill as its reference ([Skills](#skills)), and a job as its result.
 - **Literal braces in an f-string** are `{{` and `}}`. The escapes `\{` and `\}` are gone. Other escapes are Python's.
 - **Triple-quoted text is dedented**, as today: first line trimmed, shared indentation removed, blank lines at either end dropped. *Python reads it as* text with its indentation kept. bye-world's heredoc relies on the dedent to put its `EOF` at column 0. A text that must keep its indentation goes in a plain one-line string with `\n`, or open question 6 adds a way.
 - `"a" "b"` concatenation, `+` and `str.format` all work as in Python. `%`-formatting of text is refused (proposed RL0048, "use an f-string").
@@ -81,6 +83,7 @@ Do(f"Tag release {version} and push the tag.")
 | `tuple[…]` | `(a, b)`, `a, b` | immutable; from unpacking, `zip`, `enumerate`, `dict.items` |
 | `ShResult` | `Sh(…)` | `.ok: bool`, `.out: str`, `.code: int`; true when `.ok` |
 | `Job[T]` | `Async(…)` | `.result: T`, `.error: str`, `.done: bool` |
+| `Timer` | `After(…)`, `Every(…)` | no fields; `Cancel(timer)` stops it |
 | `Window` | window functions | `.app: str`, `.title: str` |
 | `Skill` | `Skill(…)` | no fields |
 | `Failure` | caught by `except` | `.message: str`; `str(failure)` is the message |
@@ -122,7 +125,7 @@ All evaluated by runa-rt, as Python evaluates them: `+ - * / // % **` on numbers
 
 A method not listed is refused at compile time when the receiver's type is known (proposed RL0049, "str has no method capitalize in Runa"), and raises `TypeError` at run time otherwise.
 
-**Comprehensions.** List and dict comprehensions, with any number of `for` and `if` clauses, are allowed. A generator expression is allowed only as the sole argument of `any`, `all`, `sum`, `min`, `max`, `sorted`, `list`, `tuple`, `dict` or `str.join`, where it is evaluated at once. A comprehension holds deterministic expressions only: an agent turn, a task call, `Sh` or a window query inside one is refused (proposed RL0051, "write a for loop, so each step shows in the trace").
+**Comprehensions.** List and dict comprehensions, with any number of `for` and `if` clauses, are allowed. A generator expression is allowed only as the sole argument of `any`, `all`, `sum`, `min`, `max`, `sorted`, `list`, `tuple`, `dict` or `str.join`, where it is evaluated at once. A comprehension holds deterministic expressions only: an agent turn, a task call, `Sh`, a window query or a call to RollRook inside one is refused (proposed RL0051, "write a for loop, so each step shows in the trace").
 
 **Limits on deterministic work** (proposed). runa-rt bounds the work done between two yields to 1,000,000 evaluation steps (today 1,000 instructions), a value to 10 MB and a list or dict to 100,000 items. Past any of them the task fails with `Failure("the program computed too long without a step")`, which a `try` can catch.
 
@@ -155,9 +158,13 @@ def pick(chats: list[Window]) -> Optional[Window]:
 | `AskWindow(…)`, `GetWindow(…)` | `Window \| None` |
 | `AskWindows(…)`, `GetWindows(…)`, `StageWindows()` | `list[Window]` |
 | `Sh(…)` | `ShResult` |
+| `AskUser(question)` | `str`; with `choices=`, a `Literal[…]` of them when they are known before the run |
+| `ListEvents(…)`, `ListMail(…)` | `list[dict[str, str]]` |
+| `ReadMail(id)` | `dict[str, str]` |
 | `Async(task, …)` | `Job[R]`, `R` the task's return type |
+| `After(seconds, task, …)`, `Every(seconds, task, …)` | `Timer` |
 | `Skill(…)` | `Skill` |
-| `Do`, `Warn`, `Wait`, `Rule`, `print` | `None` |
+| `Do`, `Warn`, `Wait`, `Sleep`, `Cancel`, `Rule`, `Notify`, `print` | `None` |
 | `Fail` | never returns |
 | a task with no `return value` | `None` (today, empty text) |
 
@@ -180,7 +187,7 @@ from ..shared import notes
 import runa_authoring.edit
 ```
 
-`diag.diagnose(x)` replaces `run diag.diagnose(x)`; `diag.threshold` reads a global. A module may import `runa`, `typing` and the cookbook's modules and dependencies, nothing else. `import os`, `import json`, `import random` are refused (RL0126), with "Runa imports only runa, typing and the cookbook's modules; os is a Python library, which Runa does not run; use Sh, or ask the agent". Imports stay top-level only (RL0025). Cycles, packages, relative imports and double bindings are checked as today.
+`diag.diagnose(x)` replaces `run diag.diagnose(x)`; `diag.threshold` reads a global. A module may import `runa`, `rollrook`, `typing` and the cookbook's modules and dependencies, nothing else. `import os`, `import json`, `import random` are refused (RL0126), with "Runa imports only runa, rollrook, typing and the cookbook's modules; os is a Python library, which Runa does not run; use Sh, or ask the agent". Imports stay top-level only (RL0025). Cycles, packages, relative imports and double bindings are checked as today.
 
 ### Globals
 
@@ -196,7 +203,7 @@ banner = f"bye-world, {len(lanes)} lanes"
 design = Skill("./skills/frontend-design")
 ```
 
-A top-level assignment declares a **global constant**. runa-cc evaluates it at compile time from literals, operators, Python built-ins, f-strings and other globals, its module's or imported. It emits the value into runa-bin, refusing a cycle between globals (RL0135) and anything that needs the run (an agent turn, `Sh`, a window, `prompt`; RL0136). Today's ban on `{x}` in a global (RL0118) is lifted, because the compiler now orders globals. A global is frozen: assigning it twice (RL0114), `global` statements, and mutating it (`lanes.append(…)`, `retries["x"] = 1`; RL0137) are refused. *Python reads it as* a mutable module variable.
+A top-level assignment declares a **global constant**. runa-cc evaluates it at compile time from literals, operators, Python built-ins, f-strings and other globals, its module's or imported. It emits the value into runa-bin, refusing a cycle between globals (RL0135) and anything that needs the run (an agent turn, `Sh`, a window, a call to RollRook, `prompt`; RL0136). Today's ban on `{x}` in a global (RL0118) is lifted, because the compiler now orders globals. A global is frozen: assigning it twice (RL0114), `global` statements, and mutating it (`lanes.append(…)`, `retries["x"] = 1`; RL0137) are refused. *Python reads it as* a mutable module variable.
 
 ### Rules
 
@@ -466,6 +473,41 @@ Do(f"Tests say: {tests_job.result}")
 
 `Async(task, *args, **kwargs)` starts the task in a subagent and gives a `Job[R]`. `Async(tests("web-app"))` is refused (RL0044, "this runs tests now; write Async(tests, \"web-app\")"). `Wait(a, b)` waits for those jobs and `Wait()` for every job the task started (RL0113 on a non-job). `async def`, `await`, `async for` and `async with` are refused (proposed RL0046, "a job is a separate agent: Async(task, …), then Wait(job)"). *Python reads* `async` as cooperative tasks in one thread, which Runa's jobs are not.
 
+### Timers
+
+```python
+from runa import After, Ask, Cancel, Do, Every, Sh, Sleep, Start, Timer
+
+def watch(pr: int):
+    poll: Timer = Every(300, check_ci, pr)
+    After(3600, remind, f"PR {pr} has waited an hour for review.")
+    Do(f"Open PR {pr} and say what it changes.")
+    Sleep(90)
+    Do(f"Read the first review comments on PR {pr}.")
+    if Ask(f"Is PR {pr} merged?"):
+        Cancel(poll)
+
+def check_ci(pr: int):
+    if not Sh(f"gh pr checks {pr}"):
+        Do(f"The CI of PR {pr} failed; find out why and fix it.")
+
+def remind(text: str):
+    Do(text)
+
+Start(watch)
+```
+
+- **`Sleep(seconds)`** waits at least that long, then the task goes on: no turn of the agent's, and nothing is told it. `seconds` is an `int` or `float` of 0 or more. A timer that comes due while the task sleeps still runs.
+- **`After(seconds, task, *args, **kwargs)`** runs `task(*args, **kwargs)` once, `seconds` from now, and gives a `Timer`. **`Every(seconds, task, *args, **kwargs)`** runs it every `seconds`, the first time `seconds` from now, until it is cancelled; its interval is at least 1 second. The arguments are evaluated and copied when the timer is set, as `Async`'s are.
+- **Where the task runs:** in the run's own agent, the session's, even when the timer was set inside a job, between its turns, as a handler does. When it comes due it is queued and runs before the program's next instruction: if the agent is in a turn, as that turn ends; while the program sleeps, or has nothing left to do, at once. A timer's task takes the agent's turns like any task and may set or cancel timers itself.
+- **No overlap:** two firings of one timer never run at once. One that comes due while the timer's last firing is still queued or running is skipped, and the trace says so. An `Every` that missed several periods runs once and keeps its schedule: it is next due at the first period boundary after now.
+- **`Cancel(timer)`** stops a timer. Cancelling one that has run out or was cancelled already does nothing, and a firing already running finishes.
+- **Lifetime:** a timer outlives the task that set it. A run ends when its start task has returned and no timer is pending, every `After` having run and every `Every` cancelled; or when a failure no `try` catches fails it, a timer's task included, as a handler's does; or when it is stopped (`runa-rt run stop`). `Wait()` waits for jobs only, never for timers.
+- **Checks:** a timer names a task the way `Async` does. `After(5, check("ci"))` is refused (RL0044, "this runs check now; write After(5, check, …)"), as is `After(check, 5)` (RL0140, the seconds come first). The task must be one the module can call, with arguments that fit it (RL0105, RL0119); a handler is not run by a timer (RL0105). The seconds must be a number (RL0140), and when they are written as a constant, a literal or a global, 0 or more, at least 1 for `Every` (RL0141). `Cancel` takes a `Timer` (RL0139). `After` and `Every` may stand wherever `Async` may but in a comprehension: not in an f-string's braces (RL0031), a comprehension (RL0051), a handler's `when=` (RL0031) or a global (RL0136); `Sleep` and `Cancel` stand only as statements. A `while` loop whose body sleeps or sets a timer is bounded as one with a step is.
+- **At run time** seconds below 0, not finite, or below 1 for `Every` raise `ValueError`; seconds that are not a number raise `TypeError`, as does `Cancel` of what is not a `Timer`. A `Timer` shows as `Timer('t1')`.
+
+*Python reads* `After` and `Every` as `threading.Timer` and `sched` do, but nothing here runs beside the task: a timer's task waits for the agent to be between turns, and so does the task that set it while the timer's task runs.
+
 ### Built-in values
 
 | Today | New | Type |
@@ -546,6 +588,54 @@ def tidy_stage() -> None:
 - Window functions need RollRook on the machine of the run. Elsewhere they raise `Failure("no window host here")`; the compiler accepts them anywhere.
 - *Python reads* `AskWindow` like `GetWindow`. It is an agent turn, and every `on=` step acts on the user's real screen.
 
+## RollRook
+
+`rollrook` is the second built-in module: what RollRook, on the Mac of the run, does for a program without the agent. It tells the user something, asks the user, and reads their mail and calendars, read-only. Its names are imported like `runa`'s (`from rollrook import Notify, AskUser`, or `import rollrook`, then `rollrook.Notify(…)`), and only so: no file of a cookbook is `rollrook`, and `from rollrook import *` is refused.
+
+| Function | Gives | Waits on |
+|---|---|---|
+| `Notify(title, body="", level="info")` | `None`: posts a notification in RollRook; `level` is `"info"`, `"warning"` or `"error"` | nothing |
+| `AskUser(question, choices=None)` | `str`: the user's answer in RollRook; with `choices` (a `list[str]`), one of them | **the user**, however long |
+| `ListEvents(days=1)` | `list[dict[str, str]]`: the events of the calendars RollRook may read, from the start of today for `days` days (1 to 366), by start | nothing |
+| `ListMail(query=None, limit=20, unread=False)` | `list[dict[str, str]]`: the messages RollRook may read, newest first, at most `limit` (1 to 200), those whose subject, sender or opening holds `query`, only unread ones with `unread=True`; junk and trash left out | nothing |
+| `ReadMail(id)` | `dict[str, str]`: one message whole, by the `id` a `ListMail` record gives | nothing |
+
+Every record is a `dict[str, str]`, so it is typed without a type of its own: a missing field raises `KeyError`, and `.get` reads one that may be empty. Times are ISO 8601 in the Mac's time zone with its offset (`2026-12-02T09:30:00+08:00`), and an all-day event's `start` and `end` are its first and last days (`2026-12-02`).
+
+| Record | Fields |
+|---|---|
+| an event, of `ListEvents` | `id`, `title`, `start`, `end`, `location`, `calendar`, `notes` |
+| a message, of `ListMail` | `id`, `account`, `from` (`Name <address>`), `subject`, `date`, `snippet` |
+| a message, of `ReadMail` | `id`, `account`, `from`, `to`, `cc` (addresses joined by `, `), `subject`, `date`, `body` (its plain text) |
+
+```python
+from runa import Do, Failure, Start
+from rollrook import AskUser, ListEvents, ListMail, Notify, ReadMail
+
+def morning() -> None:
+    for event in ListEvents():
+        print(event["start"], event["title"])
+    unread = ListMail(unread=True, limit=5)
+    if not unread:
+        Notify("Inbox clear")
+        return
+    first = ReadMail(unread[0]["id"])
+    tone = AskUser(f"Reply to {first['from']} how?", choices=["short", "warm", "skip"])
+    if tone == "skip":
+        return
+    Do(f"Draft a {tone} reply to this mail, but do not send it: {first['body']}")
+    Notify("Draft ready", first["subject"], level="info")
+
+Start(morning)
+```
+
+- **No agent turn.** A call to RollRook is work outside the program, like `Sh` and the window queries: it is refused in f-string braces (RL0031), in comprehensions (RL0051) and in globals (RL0136), and a `while` loop holding one counts its rounds. `Notify` stands only as a statement.
+- **`AskUser` waits on the user, not the agent.** RollRook shows the question with the run's cookbook, as buttons for `choices` or a text field, and the run goes on with the answer, however long the user takes. A user who skips the question raises `Failure("the user declined to answer")`; stopping the run takes the question back. `AskUser("…", choices=["a", "b"])` is typed `Literal["a", "b"]` when the choices are known before the run, as `AskChoice` is.
+- **Arguments** go by position or keyword, as in Python, and are checked against these types; a `level` literal that is none of the three is refused (RL0053).
+- **RollRook on the machine of the run.** Elsewhere, and while RollRook is not running, each call raises `Failure("no RollRook here")`, which a `try` can catch; the compiler accepts them anywhere. What RollRook may read is what the user allowed it in its settings: an account held back there is not seen.
+- **Replay and fork** give each call the answer the run's log recorded, in order, and ask RollRook nothing, so a fork past an `AskUser` does not ask the user again.
+- *Python reads* `AskUser` like `input()`, but the answer comes from RollRook, never from a terminal.
+
 ## Not supported
 
 Each is refused by name, with what to write instead. Codes marked new are proposals that continue today's ranges. Codes tied only to the old syntax (RL0018, RL0021, RL0024) retire and are not reused.
@@ -564,7 +654,7 @@ Each is refused by name, with what to write instead. Codes marked new are propos
 | `open`, `input`, `map`, `filter`, `getattr`, `setattr`, `type`, `id`, `hash`, `iter`, `next`, `hex`, `chr`, `ord` and other built-ins not listed | "not a Runa built-in"; read files with `Sh`, use comprehensions | new RL0049 |
 | methods not listed, dunder names | "str has no method … in Runa" | RL0049 |
 | `%`-formatting of text, bytes, complex | use an f-string | RL0048 |
-| imports other than `runa`, `typing` and the cookbook's modules | Runa does not run Python libraries; use `Sh` or the agent | RL0126 |
+| imports other than `runa`, `rollrook`, `typing` and the cookbook's modules | Runa does not run Python libraries; use `Sh` or the agent | RL0126 |
 | `from runa import *`, `from typing import *` | name what you use | new RL0050 |
 | decorators other than `OnStart`…`OnIdle` and `Defer` | named | new RL0050 |
 | `*args`, `**kwargs`, mutable defaults, `/`, `*` markers | | RL0033 |
@@ -573,7 +663,7 @@ Each is refused by name, with what to write instead. Codes marked new are propos
 | `is` except `is None` / `is not None` | use `==` | RL0040 |
 | `if __name__ == "__main__":` | write `Start(main)` | RL0035 |
 | `;` between statements | one statement a line | new RL0050 |
-| an agent turn, task call, `Sh` or window query in an f-string or a comprehension | keep it in a variable / write a for loop | RL0031 / RL0051 |
+| an agent turn, task call, `Sh`, window query or call to RollRook in an f-string or a comprehension | keep it in a variable / write a for loop | RL0031 / RL0051 |
 
 A file that uses any of these is refused, never half-compiled, and every fault is reported, as today.
 
@@ -585,10 +675,10 @@ Earlier the surface could change alone. With this subset it cannot. The changes:
 |---|---|---|
 | **values** | text, list of text, answer, command result, job; JSON-encoded | `None`, `bool`, `int`, `float`, `str`, `list`, `dict`, `tuple`, `ShResult`, `Job`, `Window`, `Skill`, `Failure`, encoded in runa-bin (globals, constants), in the trace and in the debugger's protocol. The answer kind goes (`Ask` gives `bool`; the reason stays in the trace) |
 | **operands and tests** | text templates, references, five fixed tests (`holds`, `empty`, `equals`, `not_equals`, `contains`) | an **expression**: a small tree, or stack bytecode, of literals, slots, operators, built-in calls, methods, indexing, slicing, comprehensions and f-strings, that runa-rt evaluates. A `branch` tests any expression's truth |
-| **instructions** | `do ask sh let jump branch iter_start iter_next round_start round call spawn wait return warn fail end defer defer_end decline` | add `assign` to targets (slot, index, field, unpacking), `print`, `raise`, `windows` (`GetWindows`/`GetWindow`/`StageWindows`); `ask` gains forms `window`/`windows` and `among`; `do`/`ask` gain `on`; `iter_start` takes any iterable; `round` is emitted only for loops with a turn, a call or `Sh`; `call`/`spawn` take keyword arguments and defaults |
+| **instructions** | `do ask sh let jump branch iter_start iter_next round_start round call spawn wait return warn fail end defer defer_end decline` | add `assign` to targets (slot, index, field, unpacking), `print`, `raise`, `windows` (`GetWindows`/`GetWindow`/`StageWindows`), `rollrook` (the calls of [RollRook](#rollrook)); `ask` gains forms `window`/`windows` and `among`; `do`/`ask` gain `on`; `iter_start` takes any iterable; `round` is emitted only for loops with a turn, a call or `Sh`; `call`/`spawn` take keyword arguments and defaults |
 | **failure** | `fail` ends the frame; the caller copies its error and **goes on** | **propagation**: a frame ending failed fails its caller after its defers run; a function gets **handler regions** (try range → except entries matched by failure kind, `else`, `finally` regions run on every exit); `error` is read only in defer regions |
 | **defers** | capture slots at the `defer` line | inline defers capture their evaluated arguments; block defers read live slots (no capture) |
-| **runa-rt** | runs instructions; nothing computes but `sh` and text filling | a deterministic **evaluator** with the step budget and size limits; Python semantics for every listed built-in, method and operator (banker's rounding, floor division, negative indices, insertion-ordered dicts, `str()` of floats); typed run arguments; runtime type checks of annotated parameters and returns; a window host for RollRook |
+| **runa-rt** | runs instructions; nothing computes but `sh` and text filling | a deterministic **evaluator** with the step budget and size limits; Python semantics for every listed built-in, method and operator (banker's rounding, floor division, negative indices, insertion-ordered dicts, `str()` of floats); typed run arguments; runtime type checks of annotated parameters and returns; a host client for RollRook, its windows and its calls |
 | **trace, replay, fork** | each instruction and answer logged | unchanged in principle, because evaluation is deterministic and replay re-evaluates. Values grow, so the trace logs slot writes as typed values |
 | **runa-gdb** | shows and sets text values | shows typed values, evaluates watch expressions with the same evaluator, and sets a variable from a Python literal |
 | **runa-cc** | parser, scope checker, lowering | a Python-subset parser with Python's tokenizer rules; a type checker with inference and narrowing; constant evaluation of globals; lowering of expressions, exception regions and comprehensions |

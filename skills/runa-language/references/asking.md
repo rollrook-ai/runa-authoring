@@ -4,13 +4,15 @@ A stopped run shows what its **program** knows. To learn what its **agent** know
 
 Here is an example: a reply that came out vague. Stop the run before it is typed, and ask.
 
-```python
+```runa
 from runa import AskText, Do, Start
+
 
 def reply(contact: str):
     Do(f"Read the latest messages from {contact}.")
     gist = AskText(f"In a sentence, what does {contact} want?")
-    Do(f"Type a short reply to {contact}.")
+    Do(f"Type a short reply to {contact}, who wants this: {gist}")
+
 
 Start(reply)
 ```

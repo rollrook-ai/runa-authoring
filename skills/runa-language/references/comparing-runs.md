@@ -6,12 +6,14 @@ A run can be **forked at a judgement** and carried on with another answer, or an
 
 Here is an example that forks a release, running under the debugger as the agent `ship`, at its judgement on the tests, answers it no in a new run named `retry`, and compares the two.
 
-```python
+```runa
 from runa import Ask, Do, Start
+
 
 def release():
     if Ask("Do the tests pass?"):
         Do("Tag the release.")
+
 
 Start(release)
 ```

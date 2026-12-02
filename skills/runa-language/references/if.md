@@ -6,8 +6,9 @@
 
 Here is an example that makes the agent open a pull request only once the tests pass.
 
-```python
+```runa
 from runa import Ask, Do
+
 
 def ship():
     if Ask("Do all the tests pass?"):
