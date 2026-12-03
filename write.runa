@@ -9,7 +9,7 @@ cookbooks = Skill("./skills/cookbooks-cli")
 def write(goal: str) -> None:
     Do("Read what exists first: the cookbooks already on the same problem, which you improve rather than duplicate, and the skills you may use.")
     name = AskText("What is the cookbook's name, the problem in a few words, lowercase with dashes?")
-    Do(f"Start it with {cookbooks} (npx cookbooks init {name}), or in RollRook as a new cookbook, and write cookbook.toml: its name, version 0.1.0 and a one-line description of when an agent should follow it.")
+    Do(f"Start it with {cookbooks} (npx @rollrook-ai/cookbooks init {name}), or in RollRook as a new cookbook, and write cookbook.toml: its name, version 0.1.0 and a one-line description of when an agent should follow it.")
     Do(f"Write main.runa: the rules that hold throughout, then the tasks in the order the work goes, one action per Do step, Sh for what a command can settle, Ask for what needs judgement, and the checks that say the work is done. Goal: {goal}")
     if Ask("Is the program longer than about eighty lines, or does it have parts that stand on their own (preparing, a loop, a report)?"):
         Do("Split it into modules along those parts, each with the rules that hold only for its tasks, imported from main.runa.")

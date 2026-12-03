@@ -4,6 +4,6 @@ A Runa cookbook for writing, changing, debugging and distilling Runa cookbooks. 
 
 ## Usage
 
-    npx cookbooks add rollrook-ai/runa-authoring -g
+    npx @rollrook-ai/cookbooks add rollrook-ai/runa-authoring -g
 
 `scripts/sync-reference.sh` copies the language reference into the runa-language skill from rollrook.com's sources and runa-cc's docs.

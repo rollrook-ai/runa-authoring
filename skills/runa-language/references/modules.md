@@ -17,7 +17,7 @@ import runa_authoring.edit
 - Imports stand at the top level (RL0025). Cycles of imports are allowed, as modules only declare and run nothing as they load.
 - Each module's top-level `Rule`s hold while its own tasks run; the entry module's hold for the whole session. `Start` stands only in the entry module.
 
-The cookbook is described by `cookbook.toml` at its root: its name, version and description, its entry module, `main.runa` when left out, and the cookbooks it depends on, which `npx cookbooks` fetches. Skills are not listed there; a module declares the [skills](/runa/skills) it uses.
+The cookbook is described by `cookbook.toml` at its root: its name, version and description, its entry module, `main.runa` when left out, and the cookbooks it depends on, which `npx @rollrook-ai/cookbooks` fetches. Skills are not listed there; a module declares the [skills](/runa/skills) it uses.
 
 ```toml
 [cookbook]
